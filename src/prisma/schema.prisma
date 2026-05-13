@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AuthProvider {
+  EMAIL
+  MOBILE_OTP
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+  DELETED
+}
+
+enum OtpPurpose {
+  LOGIN
+  SIGNUP
+}
+
+model User {
+  id               String       @id @default(uuid()) @db.Uuid
+  fullName         String?      @map("full_name")
+  email            String?      @unique
+  mobileNumber     String?      @unique @map("mobile_number")
+  passwordHash     String?      @map("password_hash")
+  role             UserRole     @default(USER)
+  authProvider     AuthProvider @map("auth_provider")
+  isEmailVerified  Boolean      @default(false) @map("is_email_verified")
+  isMobileVerified Boolean      @default(false) @map("is_mobile_verified")
+  status           UserStatus   @default(ACTIVE)
+  lastLoginAt      DateTime?    @map("last_login_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model OtpVerification {
+  id            String     @id @default(uuid()) @db.Uuid
+  mobileNumber  String     @map("mobile_number")
+  otpHash       String     @map("otp_hash")
+  purpose       OtpPurpose
+  expiresAt     DateTime   @map("expires_at")
+  isUsed        Boolean    @default(false) @map("is_used")
+  attemptCount  Int        @default(0) @map("attempt_count")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  @@index([mobileNumber, purpose, isUsed, createdAt])
+  @@map("otp_verifications")
+}
